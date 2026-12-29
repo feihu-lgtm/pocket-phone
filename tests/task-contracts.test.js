@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TASK_SCHEMAS, commonTaskSchema, assertTaskResponse } from '../src/task-contracts.js';
+import { weatherResearchSchema } from '../src/weather-model.js';
 import { validateProducts } from '../src/amazon.js';
 
 test('task schema routing is specific to the subtask, not the whole App',()=>{
@@ -91,4 +92,46 @@ test('post impact schema requires each metric and an addressable post ID',()=>{
 test('asset update flags missing nested living fields for one format recovery',()=>{
  for(const living of [{},{total:0},{bookedIds:[]}])assert.throws(()=>assertTaskResponse({events:[],living,business:[]},TASK_SCHEMAS.assetsUpdate),e=>e.code==='PHONE_DATA_MISSING'&&e.missingFields.some(k=>k.startsWith('living.')));
  assert.throws(()=>assertTaskResponse({events:null,living:{total:0,bookedIds:[]},business:[]},TASK_SCHEMAS.assetsUpdate),e=>e.code==='PHONE_DATA_MISSING'&&e.missingFields.includes('events'));
+});
+
+test('every App task schema satisfies strict Gemini response_schema protobuf rules and preserves business fields',()=>{
+ const allowedTypes=new Set(['object','array','string','number','integer','boolean']);
+ const checkGemini=(node,path)=>{
+  assert.ok(node&&typeof node==='object'&&!Array.isArray(node),path+' must be a schema object');
+  assert.equal(typeof node.type,'string',path+'.type must be a single scalar string, never an array');
+  assert.ok(allowedTypes.has(node.type),path+'.type must be a Gemini Type enum, got '+node.type);
+  assert.equal(node.anyOf,undefined,path+' must not use anyOf unions');
+  assert.equal(node.oneOf,undefined,path+' must not use oneOf unions');
+  assert.equal(node.allOf,undefined,path+' must not use allOf unions');
+  assert.equal(node.additionalProperties,undefined,path+' must not send additionalProperties');
+  if(node.type==='object'){
+   assert.ok(node.properties&&typeof node.properties==='object'&&Object.keys(node.properties).length>0,path+' OBJECT must declare non-empty properties');
+   for(const req of node.required||[])assert.ok(Object.hasOwn(node.properties,req),path+' required key '+req+' must exist in properties');
+   for(const [k,v] of Object.entries(node.properties))checkGemini(v,path+'.properties.'+k);
+  }
+  if(node.type==='array'){
+   assert.ok(node.items,path+' ARRAY must declare items');
+   checkGemini(node.items,path+'.items');
+  }
+ };
+ const names=new Set();
+ for(const [key,contract] of Object.entries(TASK_SCHEMAS)){
+  assert.equal(names.has(contract.name),false,'duplicate schema name '+contract.name+' on '+key);
+  names.add(contract.name);
+  checkGemini(contract.value,contract.name);
+ }
+ checkGemini(weatherResearchSchema('芝加哥').value,'phone_weather_city');
+ checkGemini(weatherResearchSchema().value,'phone_weather_default');
+ const valuationItem=TASK_SCHEMAS.assetsUpdate.value.properties.valuations.items;
+ assert.deepEqual(valuationItem.required,['id','value']);
+ assert.equal(valuationItem.properties.id.type,'string');
+ assert.equal(valuationItem.properties.value.type,'number');
+ assert.equal(TASK_SCHEMAS.contacts.name,'phone_contacts');
+ assert.deepEqual(TASK_SCHEMAS.xTrends.value.required,['topics','evaluations']);
+ assert.ok(TASK_SCHEMAS.xFeedPosts.value.properties.posts.items.properties.publicBasis);
+ assert.ok(TASK_SCHEMAS.snapChat.value.properties.messages.items.properties.text);
+ assert.ok(TASK_SCHEMAS.snapChat.value.properties.transfer.properties.amount);
+ assert.ok(TASK_SCHEMAS.food.value.properties.shops.items.properties.menu.items.properties.price);
+ assert.throws(()=>assertTaskResponse({initial:{balance:100,holdings:[],jobs:[]}},TASK_SCHEMAS.assetsInitial),e=>e.code==='PHONE_DATA_MISSING'&&e.missingFields.includes('residence'));
+ assert.throws(()=>assertTaskResponse({},TASK_SCHEMAS.contacts),e=>e.code==='PHONE_DATA_MISSING'&&e.message.includes('模型未返回完整联系人资料'));
 });

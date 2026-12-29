@@ -1,8 +1,8 @@
-import { TASK_SCHEMAS } from './task-contracts.js?v=1.2.102';
+import { TASK_SCHEMAS } from './task-contracts.js?v=1.2.103';
 import {localizedPerson,sameNamedPerson,nameAliases,CHINESE_NAME_RULE} from './names.js?v=1.2';
-import { createSnapchat, parseSnapObject } from './snapchat.js?v=1.2.102';
-import { establishedSources, establishedContactPrompt, validateEstablishedContacts } from './contacts.js?v=1.2';
-import { createWechatMoments } from './wechat-moments.js?v=1.2.102';
+import { createSnapchat, parseSnapObject } from './snapchat.js?v=1.2.103';
+import { establishedSources, establishedContactPrompt, validateEstablishedContacts } from './contacts.js?v=1.2.103';
+import { createWechatMoments } from './wechat-moments.js?v=1.2.103';
 
 export const CHAT_APPS = {whatsapp:'WhatsApp',wechat:'微信'};
 export const chatItems = (state,app,type) => Object.values(state[app]||{}).filter(i=>i.type===type);
@@ -102,7 +102,7 @@ export function createChatApp({app,memory,phone,getContext,getSettings}) {
             if(data.contacts?.length&&!contacts.length)throw Object.assign(new Error('未能核对开局人物设定。'),{diagnostic:rejected.join('\n')});
             return contacts;
         },valid,null,{retries:0,parseResponse:raw=>parseSnapObject(raw,label),establishedImport:true,jsonSchema:TASK_SCHEMAS.contacts,
-            finalOutputContract:'当前任务是从已给编号设定片段提取开局好友。只返回一个有效JSON对象，根字段contacts必须是数组。候选填写name、source_name、aliases、relationship、established:true、incidental:false、evidence_refs及number。没有符合的人物也必须输出{"contacts":[]}，不要留空、续写正文或生成聊天回复。'});
+            finalOutputContract:'当前任务是从已给编号设定片段提取开局好友。只返回一个有效JSON对象，根字段contacts必须是数组。候选填写name、source_name、aliases、relationship、established:true、incidental:false、evidence_refs（有明确号码时可附number，无号码省略）。没有符合的人物也必须输出{"contacts":[]}，不要留空、续写正文或生成聊天回复。'});
         if(!valid())throw new Error('聊天或设定已变化，本次添加已取消。');
         let added=0,updated=0;
         const changes=found.map(contact=>{

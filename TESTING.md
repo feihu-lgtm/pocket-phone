@@ -1,3 +1,14 @@
+## v1.2.103 · 全 App Gemini response_schema 与受限解码兼容修复（2026-12-29）
+
+基线 `c740db8e98b94dc71545b828e6d0d22034b3d407`（v1.2.102），本地 Node v22.19.0（LF 工作树）。改前基线全量 1030 项中 1029 通过 / 1 失败（`tests/assets.test.js:501` 既有 `outputContract` 文案回归，与 GitHub Actions run `46038186862` 一致）。
+
+- `node --test tests/task-contracts.test.js tests/api.test.js tests/assets.test.js tests/calendar.test.js tests/amazon.test.js tests/food.test.js tests/snapchat.test.js tests/chat-apps.test.js tests/wechat-moments.test.js tests/x.test.js tests/weather.test.js`：全部通过，0 失败。`tests/task-contracts.test.js` 递归校验全部 `TASK_SCHEMAS`（无重复 Schema 名称）及 `weatherResearchSchema` 均不含数组 `type`、`null` 类型、`anyOf`/`oneOf`/`allOf`、`additionalProperties` 或无 `properties` 的空 `OBJECT`；`tests/api.test.js` 通过模拟 `pg-gemini-3.8-flash` 严格 Schema 400 校验＋受限解码键过滤，分别验证小榴莲股票估值更新、榴莲日历（含空字符串无现实时区落库为 `null`）、Amazon 搜索、榴莲外卖十店菜单、微信好友添加与聊天转账及搭车时效分类、X 广场（保留 `publicBasis`/`metrics`/`comments`）与 X 趋势（保留 `evaluations`）。
+- 全量 `node --test tests/*.test.js`：**1034/1034 通过**，0 失败、0 跳过、0 取消。
+- `node tools/build_preview.mjs`：退出码 0；按仓库惯例恢复自动改写的 `preview.html`。
+- `git diff --check`：通过（`manifest.json` 保留项目既有 `index.js?v=1.2.103` 浏览器缓存后缀）。
+
+本地测试使用受控网关与受限解码模拟，未连接用户真实酒馆服务端或 `pg-gemini-3.8-flash` 线上接口，最终实机效果以用户酒馆验收为准。
+
 ## v1.2.102 · 小榴莲财务同步（2026-11-28）
 - 新增/调整 tests/assets.test.js、assets-evidence.test.js、evidence-cleanup.test.js：正文模型标记直接采信，QQJ 跨日两笔立即入账、无需额外模型、重复读档及删楼恢复；历史被过滤引文插在已有无引文标记之前时不重复入账；非法金额和原有非正文来源排除仍有效。
 - tests/story-clock.test.js：QQJ start/end 与 SDC 兼容，最新有效时间、非法日期、user 示例与思考过滤；tests/task-contracts.test.js、api.test.js：上游 normal envelope required、嵌套生活费缺字段恢复、独立 API 实际请求末尾合约，保持缺字段恢复上限一次及结算原子性。

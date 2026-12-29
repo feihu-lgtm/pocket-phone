@@ -1,12 +1,12 @@
-import { TASK_SCHEMAS, modelProtocolError } from './task-contracts.js?v=1.2.102';
-import { exactStoryTime } from './story-clock.js?v=1.2.102';
+import { TASK_SCHEMAS, modelProtocolError } from './task-contracts.js?v=1.2.103';
+import { exactStoryTime } from './story-clock.js?v=1.2.103';
 import { walletCurrency, majorAmount, validCurrency } from './currency.js?v=1.2';
 import { publicationScenePrompt } from './social-context.js?v=1.2';
 import { parseAppObject } from './model-json.js?v=1.2.79';
-import { requireCash, moneyMinor } from './assets-core.js?v=1.2.102';
-import { readStoryClock } from './story-clock.js?v=1.2.102';
+import { requireCash, moneyMinor } from './assets-core.js?v=1.2.103';
+import { readStoryClock } from './story-clock.js?v=1.2.103';
 import { localizedPerson, sameNamedPerson } from './names.js?v=1.2';
-import { smsCategory, commReplyClassification } from './comm-context.js?v=1.2.102';
+import { smsCategory, commReplyClassification } from './comm-context.js?v=1.2.103';
 // Fictional Snapchat: all media/calls are text roleplay; no real social API,
 // microphone, camera, geolocation, payment or media hosting is used.
 export const snapItems = (state, type) => Object.values(state.snapchat || {}).filter(item => item.type === type);
@@ -94,7 +94,7 @@ export function createSnapchat({memory,phone,getContext,getSettings,app = 'snapc
         const history=thread.slice(-60).filter(m=>!batchAtEnd||!batchIds.has(m.id));
         const result=await ask(state,account,request,current,'当前任务：'+appName+' 聊天。回应 user 本次连续发送的一组内容，不仅是末尾一句。聊天像现实即时通信：通常一句话一条消息，简短自然，按需要回复 1—3 条；不写长篇大论或小说旁白，不为凑条数重复。双方聊天资料（本次 user 消息另列在后）：'+JSON.stringify(history.map(m=>({role:m.role,kind:m.kind,text:m.text})))+
             '\n本次 user 消息：'+JSON.stringify(batch.map(m=>({kind:m.kind,text:m.text})))+
-            '\n只输出 {"status":"reply 或 no_reply","messages":[{"kind":"text/voice/image/video","text":"一条简短消息、语音转写或媒体描述"}],"transfer":null,"category":"可选A或B：日常闲聊为A，约定/待办/持续请求/情感纠纷或仍在发展的具体事件为B"}。语言和翻译要求遵守预设。转账币种：'+(walletCurrency(state)||'按 user 常住地区确定；依据不足不发送转账')+'。如角色自愿转账，可将 transfer 设为 {"amount":"金额字符串","currency":"当地三位货币代码","memo":"附言"}；仅为待收款邀请，不自动收款。',data=>replyData(data,walletCurrency(state)));
+            '\n只输出 {"status":"reply 或 no_reply","messages":[{"kind":"text/voice/image/video","text":"一条简短消息、语音转写或媒体描述"}],"category":"可选A或B：日常闲聊为A，约定/待办/持续请求/情感纠纷或仍在发展的具体事件为B"}。语言和翻译要求遵守预设。转账币种：'+(walletCurrency(state)||'按 user 常住地区确定；依据不足不发送转账')+'。不转账时省略 transfer；如角色自愿转账，可附 transfer:{"amount":"金额字符串","currency":"当地三位货币代码","memo":"附言"}；仅为待收款邀请，不自动收款。',data=>replyData(data,walletCurrency(state)));
         const changes=batch.map(m=>setSnap({...m,status:result.status==='reply'?'answered':'no_reply'}));
         const time=Math.max(Date.now(),...threadFor(state,account.id).map(m=>m.createdAt+1));
         result.messages.forEach((m,i)=>{
@@ -209,7 +209,7 @@ export function createSnapchat({memory,phone,getContext,getSettings,app = 'snapc
                 '\n同时按每位好友的关系、性格、当前处境以及是否有条件看到/回应，自行决定是否给下列故事点赞或简短回复；可以只有点赞，也可以无人互动，不要求每人回应，不为凑数互动。只允许列表中已添加且未拉黑的好友。各账号认知独立，identityKnown 为 false 时不能依据后台人设或私人剧情认出 user；不得把某人私下知道的事变成所有好友都知道，不虚构 user 发言。回复语言遵循当前预设的对白与翻译规则。'+
                 '\n待检查的 user 故事（只可针对这些ID互动）：'+JSON.stringify(pending.map(({id,kind,text})=>({id,kind,text})))+publicationScenePrompt(getContext(),pending)+
                 '\n输出 {"items":[],"reactions":[{"storyId":"给定故事ID","accountId":"好友ID","liked":true,"text":"回复或空字符串","category":"可选A或B：闲聊回应为A，约定或持续事项为B"}]}。同一好友对同一故事最多一项，无互动返回 reactions:[]。'
-                :tab==='spotlight'?'生成陌生人/创作者公开短视频。每项 {name,text}，text 是视频画面、声音与字幕的文字描述。':'生成好友明确共享的位置或世界各地公开动态。每项 {accountId:null 或给定好友ID,name,place,text,shared:true}；不得泄漏不分享位置的好友。';
+                :tab==='spotlight'?'生成陌生人/创作者公开短视频。每项 {name,text}，text 是视频画面、声音与字幕的文字描述。':'生成好友明确共享的位置或世界各地公开动态。每项 {accountId:"给定好友ID（公开动态省略accountId）",name,place,text,shared:true}；不得泄漏不分享位置的好友。';
             const data=await ask(state,null,request,current,'当前任务：'+appName+' '+tab+' 刷新。'+spec+'好友列表：'+JSON.stringify(friends)+'\n'+(tab==='stories'?'items 最多 5 条。':'输出 {"items": [...]}，最多 5 条。')+'不替 user 发布内容。',d=>{
                 if(!Array.isArray(d.items)||d.items.length>5||reactionsOnly&&d.items.length)throw new Error('动态内容格式不正确。');
                 if(tab!=='stories')return {items:d.items,reactions:[]};

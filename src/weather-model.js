@@ -1,5 +1,5 @@
 // Only the city entered by user long-press may be researched; no automatic geolocation.
-import { establishedSources } from './contacts.js?v=1.2';
+import { establishedSources } from './contacts.js?v=1.2.103';
 
 export const WEATHER_RESEARCH_TYPES = Object.freeze([
     'sunny','partly','overcast','fog','drizzle','rain','heavy','storm',
@@ -12,10 +12,10 @@ const ORIGINS = new Set(['real_knowledge','fictional_worldbook','fictional_rando
 // and gateways may drop additionalProperties when converting provider schemas.
 export function weatherResearchSchema(city = null) {
     const number = (minimum, maximum) => ({ type: 'number', minimum, maximum });
-    const object = properties => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
+    const object = properties => ({ type: 'object', properties, required: Object.keys(properties) });
     const months = (minimum, maximum) => ({ type: 'array', items: number(minimum, maximum), minItems: 12, maxItems: 12 });
     return { name: 'phone_weather', strict: false, value: {
-        type: 'object', additionalProperties: false,
+        type: 'object',
         properties: {
             city: { type: 'string', ...(city ? { enum: [city] } : {}), description: '仅回显手动地点，不从剧情改写位置。' },
             origin: { type: 'string', enum: [...ORIGINS] },

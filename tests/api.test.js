@@ -926,3 +926,114 @@ test('independent asset settlement requires the full provider envelope and retri
   const result=await assets.update();assert.equal(result.ok,true,result.error);assert.equal(calls,2);assert.equal(cashBalance(f.phone.snapshot()),8492000);
  }finally{f.close();}
 });
+
+test('independent Gemini gateway updates stock valuation in one request without HTTP 400 schema rejection or stripped keys',async()=>{
+ const f=phoneFixture(),assets=createAssets({memory:f.memory,phone:f.phone,getContext:()=>f.context,getSettings:()=>f.settings});
+ f.settings.api.model='pg-gemini-3.8-flash';
+ const validTypes=new Set(['object','array','string','number','integer','boolean']);
+ const checkGeminiSchema=node=>{
+  if(!node||typeof node!=='object'||Array.isArray(node)||typeof node.type!=='string'||!validTypes.has(node.type))return false;
+  if(node.anyOf!==undefined||node.oneOf!==undefined||node.additionalProperties!==undefined)return false;
+  if(node.type==='object'){
+   const keys=node.properties&&typeof node.properties==='object'?Object.keys(node.properties):[];
+   if(!keys.length||(node.required||[]).some(k=>!Object.hasOwn(node.properties,k)))return false;
+   return Object.values(node.properties).every(checkGeminiSchema);
+  }
+  if(node.type==='array')return checkGeminiSchema(node.items);
+  return true;
+ };
+ const constrainBySchema=(value,node)=>{
+  if(value===undefined||!node)return undefined;
+  if(node.type==='object'&&value&&typeof value==='object'&&!Array.isArray(value)){
+   return Object.fromEntries(Object.entries(node.properties).filter(([k])=>Object.hasOwn(value,k)).map(([k,sub])=>[k,constrainBySchema(value[k],sub)]));
+  }
+  if(node.type==='array'&&Array.isArray(value))return value.map(item=>constrainBySchema(item,node.items));
+  return value;
+ };
+ let calls=0;
+ try{
+  f.context.chat=[{mes:'日期：2026-12-28\nSam常住芝加哥，持有科技股100股。'}];
+  f.reply(options=>{
+   calls++;const body=JSON.parse(options.body);
+   if(!checkGeminiSchema(body.json_schema?.value))return {ok:true,status:200,json:async()=>({error:{message:'Bad Request'},quota_error:false})};
+   const raw=calls===1
+    ? {date:'2026-12-28',residence:{region:'US',currency:'USD',place:'芝加哥',inferred:false},initial:{balance:50000,holdings:[{name:'科技股100股',category:'investment',value:12000,details:'普通股100股'}],jobs:[]}}
+    : {date:'2026-12-29',currency:'USD',events:[],valuations:[{id:'initial:holding:0',value:14850}],living:{total:0,bookedIds:[]},business:[],note:'科技股收盘上涨'};
+   return JSON.stringify(constrainBySchema(raw,body.json_schema.value));
+  });
+  assert.equal((await assets.update()).ok,true);
+  f.context.chat.push({mes:'日期：2026-12-29\n科技股股价上涨。'});await f.memory.read();
+  const updated=await assets.update();
+  assert.equal(updated.ok,true,updated.error);
+  assert.equal(calls,2);
+  const snapshot=f.phone.snapshot();
+  assert.equal(cashBalance(snapshot),5000000,'stock unrealized gain must not alter cash balance');
+  assert.equal(snapshot.assets['initial:holding:0'].valueMinor,1485000);
+ }finally{f.close();}
+});
+
+test('other model-backed Apps pass strict Gemini response_schema gateway validation and constrained decoding',async()=>{
+ const {createCalendar}=await import('../src/calendar.js');
+ const {createAmazon}=await import('../src/amazon.js');
+ const {createFood}=await import('../src/food.js');
+ const {createChatApp}=await import('../src/chat-apps.js');
+ const f=phoneFixture(),weather=createWeather({memory:f.memory,phone:f.phone,getContext:()=>f.context,getSettings:()=>f.settings});
+ const calendar=createCalendar({memory:f.memory,phone:f.phone,getContext:()=>f.context});
+ const amazon=createAmazon({memory:f.memory,phone:f.phone,getContext:()=>f.context,getSettings:()=>f.settings});
+ const food=createFood({memory:f.memory,phone:f.phone,getContext:()=>f.context,getSettings:()=>f.settings});
+ const wechat=createChatApp({app:'wechat',memory:f.memory,phone:f.phone,getContext:()=>f.context,getSettings:()=>f.settings});
+ const x=createX({memory:f.memory,phone:f.phone,getContext:()=>f.context,getSettings:()=>f.settings});
+ f.settings.api.model='pg-gemini-3.8-flash';
+ const validTypes=new Set(['object','array','string','number','integer','boolean']);
+ const checkGeminiSchema=node=>{
+  if(!node||typeof node!=='object'||Array.isArray(node)||typeof node.type!=='string'||!validTypes.has(node.type))return false;
+  if(node.anyOf!==undefined||node.oneOf!==undefined||node.additionalProperties!==undefined)return false;
+  if(node.type==='object'){
+   const keys=node.properties&&typeof node.properties==='object'?Object.keys(node.properties):[];
+   if(!keys.length||(node.required||[]).some(k=>!Object.hasOwn(node.properties,k)))return false;
+   return Object.values(node.properties).every(checkGeminiSchema);
+  }
+  if(node.type==='array')return checkGeminiSchema(node.items);
+  return true;
+ };
+ const constrain=(value,node)=>{
+  if(value===undefined||!node)return undefined;
+  if(node.type==='object'&&value&&typeof value==='object'&&!Array.isArray(value))
+   return Object.fromEntries(Object.entries(node.properties).filter(([k])=>Object.hasOwn(value,k)).map(([k,sub])=>[k,constrain(value[k],sub)]));
+  if(node.type==='array'&&Array.isArray(value))return value.map(item=>constrain(item,node.items));
+  return value;
+ };
+ try{
+  f.context.chat=[{mes:'2026-12-29 10:00\nSam在架空海岛城市晨雾港生活，认识好友Alex。'}];
+  f.context.powerUserSettings={persona_description:'Sam的朋友是Alex。'};
+  assert.equal((await weather.editLocation('晨雾港','')).ok,true);
+  f.reply(options=>{
+   const body=JSON.parse(options.body),schema=body.json_schema;
+   if(!checkGeminiSchema(schema?.value))return {ok:true,status:200,json:async()=>({error:{message:'Bad Request'},quota_error:false})};
+   let raw;
+   if(schema.name==='phone_calendar')raw={region:'架空 · 晨雾港',timezone:'',years:[2026,2027],holidays:[['2026-12-31','海雾节','港口传统庆典']]};
+   else if(schema.name==='phone_amazon_search')raw={products:[1,2,3,4].map(n=>({name:'耳机'+n,brand:'Sound',luxury:false,description:'降噪耳机',image:'headphone',price:199,currency:'USD',variants:['黑色'],reviews:[{name:'买家',rating:5,text:'好用'}]}))};
+   else if(schema.name==='phone_food_search')raw={currency:'USD',shops:Array.from({length:10},(_,s)=>({name:'海风食堂'+(s+1),branch:'海港街',cuisine:'家常菜',description:'热菜',menu:Array.from({length:20},(_,d)=>({name:'菜品'+s+'-'+d,category:'分类'+(d%5),description:'现做',price:12+d}))}))};
+   else if(schema.name==='phone_friends_response')raw={accepted:true,name:'亚历克斯',aliases:['Alex']};
+   else if(schema.name==='phone_social_chat'){
+    const userMsg=Object.values(f.phone.snapshot().wechat||{}).find(m=>m.type==='message'&&m.role==='user');
+    raw={status:'reply',messages:[{kind:'text',text:'收到了，给你转午餐钱'}],category:'A',transfer:{amount:'25',currency:'USD',memo:'午餐'},comm_classifications:userMsg?[{id:userMsg.id,category:'A'}]:[]};
+   }else if(schema.name==='phone_x_feed_posts')raw={posts:Array.from({length:10},(_,i)=>({name:'路人'+i,handle:'crowd_'+i,authorKind:'public',text:'晨雾港今天起雾了 #'+i,publicBasis:{access:'background',summary:'当地日常天气闲聊',involvesCharacters:false},metrics:{likes:3,reposts:0,replies:1},comments:[{key:'c1',name:'网友'+i,handle:'net_'+i,text:'确实很浓'}]})),replies:[]};
+   else if(schema.name==='phone_x_trends')raw={topics:worldTopics(),evaluations:[]};
+   else throw new Error('unexpected schema '+schema.name);
+   return JSON.stringify(constrain(raw,schema.value));
+  });
+  const cal=await calendar.refresh();assert.equal(cal.ok,true,cal.error);
+  assert.equal(f.phone.snapshot().calendar.database.timezone,null);
+  assert.equal(f.phone.snapshot().calendar.database.holidays.length,1);
+  const amz=await amazon.search('耳机');assert.equal(amz.ok,true,amz.error);
+  const fd=await food.search('午餐');assert.equal(fd.ok,true,fd.error);
+  const added=await wechat.addByName('Alex');assert.equal(added.ok,true,added.error);
+  const friend=Object.values(f.phone.snapshot().wechat).find(a=>a.type==='account');
+  const chatRes=await wechat.send(friend.id,'text','中午一起吃饭？');assert.equal(chatRes.ok,true,chatRes.error);
+  const wxState=f.phone.snapshot();
+  assert.ok(Object.values(wxState.wechat).some(r=>r.type==='transfer'&&r.amountMinor===2500));
+  const sq=await x.refresh('square');assert.equal(sq.ok,true,sq.error);
+  const tr=await x.refreshTrends();assert.equal(tr.ok,true,tr.error);
+ }finally{f.close();}
+});

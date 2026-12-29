@@ -1,3 +1,8 @@
+### 全 App Gemini response_schema 与受限解码字段兼容修复（2026-12-29，v1.2.103）
+- 独立 API 通过 Gemini 中转（如 `pg-gemini-3.8-flash`）将 `json_schema` 映射为 `generation_config.response_schema` 时，小榴莲、榴莲日历、Amazon、榴莲外卖、榴莲日报、榴莲天气、电话/短信/联系人、Snapchat/WhatsApp/微信聊天与朋友圈、X 全部专属任务 Schema 统一改为单一标量 `type` 字符串与非空 `OBJECT` `properties`：全面移除多类型数组 `type`（如 `['number','string']`、`['string','null']`）、含 `{type:'null'}` 的 `anyOf` 分支、无 `properties` 的裸 `{type:'object'}` 及 `additionalProperties`，并清理 `TASK_SCHEMAS.contacts` 重复定义，避免上游 Protobuf 校验返回 HTTP 400 或在受限解码时将业务子对象剥离为空对象 `{}`。
+- 逐任务补全受限解码所需业务字段：小榴莲显式声明 `valuations`（必填 `id`、`value`）与 `events`/`salaries`/`living`/`business`/`ownership`/`classifications`/`recoveredAssets`/`rights`；X 信息流与广场显式声明 `publicBasis`、`metrics`、`comments`、`replies`、`accounts`、`activityReactions`、`engagementUpdates`，X 趋势补入必填 `evaluations`，X 私信补入商业合作 `deal`，X 楼层/评论/搜索补齐子项字段；Snapchat/WhatsApp/微信补齐 `messages`、`transfer`、批量邀请、账号搜索、动态与朋友圈结构；电话/短信与各会话任务补齐搭车时效分类 `comm_classifications` 与主动事件字段；榴莲外卖采用非展开轻量商铺与菜单结构避免状态机膨胀。
+- 各 App 提示词中与非 nullable 结构冲突的示例（无迁居 `residenceChange`、无法估算 `valuations`、无转账 `transfer`、无号码 `number`、地图公开动态 `accountId`、日历无现实时区 `timezone:""`、Amazon/外卖数值 `price`）同步对齐；本地校验器与跟随酒馆 Quiet 通道继续向后兼容 `null`、省略字段与数字字符串，不改预设采样参数、上下文组装、单次格式恢复上限、账本结算语义与删楼回退机制。
+
 ### 小榴莲财务文尾标记直接采信与 QQJ 时间兼容（2026-11-28，v1.2.102）
 - 用户明确再次确认：取消核实正文依据，只要正文 AI 给出有效财务标记，即以标记为准，不要求原文引文 evidence、不检查 evidence 是否在正文、不要求金额在正文以数字或文字重复出现。旧标记即使附带不匹配的 evidence 也正常导入；历史引文只保留为兼容旧存档 ID 的资料，不充当准入条件。正文模型仍只负责标记本轮实际发生的 user 财务事实，未知金额留空；程序不复审模型的事实判断。
 - 保持财务 JSON、事件类型、合法金额、币种、日期、工作/权益、手机付款引用、已结算范围、重复登记及删楼回退等业务校验。新版本重读尚未结算楼层时可补入原先被金额/引文过滤的标记，已入账的同楼序位流水不重复记账；不追溯重结已结算期间。不改变其他 App 的证据与导入规则。
