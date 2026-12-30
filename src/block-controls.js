@@ -1,5 +1,5 @@
-import { isBlocked } from './contact-events.js?v=1.2';
-import { icon } from './icons.js?v=1.2.57';
+import { isBlocked } from './contact-events.js';
+import { icon } from './icons.js';
 const blockEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 export function renderBlockButton(state, id, channel) {
     const blocked = isBlocked(state, id, channel);

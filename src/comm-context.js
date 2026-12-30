@@ -4,9 +4,9 @@
 // where the record first appeared, expiry, shown/unshown state and the phone
 // read state for incoming WhatsApp/WeChat/X private messages. Message read state is
 // mirrored from the owning app record; the app record remains authoritative.
-import { dateDay, exactStoryTime } from './story-clock.js?v=1.2.104';
-import { appendChange, replayJournal } from './journal.js?v=1.2.58';
-import { xFeedArea } from './x-feed.js?v=1.2';
+import { dateDay, exactStoryTime } from './story-clock.js';
+import { appendChange, replayJournal } from './journal.js';
+import { xFeedArea } from './x-feed.js';
 
 export const COMM_PLATFORMS = ['sms', 'call', 'whatsapp', 'wechat', 'snapchat', 'x'];
 // Journal collections that hold communcation records the sidecar can attach to.

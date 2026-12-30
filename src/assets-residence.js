@@ -1,4 +1,4 @@
-import { resolveResidence, RESIDENCE_RULE } from './currency.js?v=1.2';
+import { resolveResidence, RESIDENCE_RULE } from './currency.js';
 
 
 

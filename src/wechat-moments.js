@@ -1,6 +1,6 @@
-import { TASK_SCHEMAS } from './task-contracts.js?v=1.2.104';
-import { readStoryClock } from './story-clock.js?v=1.2.104';
-import { parseAppObject } from './model-json.js?v=1.2.79';
+import { TASK_SCHEMAS } from './task-contracts.js';
+import { readStoryClock } from './story-clock.js';
+import { parseAppObject } from './model-json.js';
 
 const MAX_POSTS = 5;
 const plain = (value, max) => String(value ?? '').trim().slice(0,max);

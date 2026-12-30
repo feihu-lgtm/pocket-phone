@@ -1,9 +1,9 @@
-import { formatPhoneDialogue } from './communication-language.js?v=1.2.88';
-import { displayStoryTime } from './story-clock.js?v=1.2.104';
-import { renderBlockButton, renderBlockedList } from './block-controls.js?v=1.2.57';
-import { isBlocked } from './contact-events.js?v=1.2';
-import { icon } from './icons.js?v=1.2.57';
-import { threadMessages, unreadMessages, messageParticipants } from './messages.js?v=1.2';
+import { formatPhoneDialogue } from './communication-language.js';
+import { displayStoryTime } from './story-clock.js';
+import { renderBlockButton, renderBlockedList } from './block-controls.js';
+import { isBlocked } from './contact-events.js';
+import { icon } from './icons.js';
+import { threadMessages, unreadMessages, messageParticipants } from './messages.js';
 const smsEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const smsBody=(value,own=false)=>smsEscape(own?value:formatPhoneDialogue(value));
 const smsTime = displayStoryTime;

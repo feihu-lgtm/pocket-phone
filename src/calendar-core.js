@@ -1,5 +1,5 @@
-import { dateDay, dayDate } from './story-clock.js?v=1.2.104';
-import { parseAppObject } from './model-json.js?v=1.2.79';
+import { dateDay, dayDate } from './story-clock.js';
+import { parseAppObject } from './model-json.js';
 
 // A calendar response must contain exactly one complete JSON object. Allow
 // wrapper prose, fenced JSON and redundant trailing commas; never infer dates

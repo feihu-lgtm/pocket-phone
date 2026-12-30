@@ -1,9 +1,9 @@
-import { TASK_SCHEMAS } from './task-contracts.js?v=1.2.104';
-import { walletCurrency, majorAmount, formatMoney, validCurrency } from './currency.js?v=1.2';
-import { requireCash, moneyMinor, assetSet, cashRecord, cashBalance, reservedCash, assetRows } from './assets-core.js?v=1.2.103';
-import { dateDay, readStoryClock } from './story-clock.js?v=1.2.104';
-import { shopImageKey, AMAZON_IMAGE_KEYS } from './amazon-art.js?v=1.2.14';
-import { parseAppObject } from './model-json.js?v=1.2.79';
+import { TASK_SCHEMAS } from './task-contracts.js';
+import { walletCurrency, majorAmount, formatMoney, validCurrency } from './currency.js';
+import { requireCash, moneyMinor, assetSet, cashRecord, cashBalance, reservedCash, assetRows } from './assets-core.js';
+import { dateDay, readStoryClock } from './story-clock.js';
+import { shopImageKey, AMAZON_IMAGE_KEYS } from './amazon-art.js';
+import { parseAppObject } from './model-json.js';
 const shopText=(s,n=2000)=>typeof s==='string'?s.trim().slice(0,n):'';
 export const shopItems=(state,type)=>Object.values(state.orders||{}).filter(x=>x.type===type);
 export const shopMoney=(minor,currency)=>formatMoney(minor,currency)+' '+currency;

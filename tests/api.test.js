@@ -18,7 +18,7 @@ import { createAssets } from '../src/assets.js';
 import { createX, xItems } from '../src/x.js';
 import { cashBalance, assetRows } from '../src/assets-core.js';
 
-test('published version cache-busts all changed weather and story importers', () => {
+test('weather and story entrypoints use clean ES imports without manual query-version drift', () => {
  const files = {
   'index.js': ['weather.js','daily.js','calendar.js','food.js','assets.js','story-phone.js','memory.js','ui.js','config.js'],
   'src/weather.js': ['weather-model.js'],
@@ -30,9 +30,8 @@ test('published version cache-busts all changed weather and story importers', ()
  for (const [file, imports] of Object.entries(files)) {
   const source=readFileSync(new URL('../'+file,import.meta.url),'utf8');
   for (const name of imports) {
-   const line=source.split(/\r?\n/).find(row=>row.includes('/'+name+'?v='));
-   assert.ok(line,file+' must import '+name);
-   assert.ok(line.includes('/'+name+'?v='+VERSION+"'"),file+' must load the new '+name+' implementation');
+   assert.ok(source.includes('/'+name+"'"),file+' must import '+name+' cleanly');
+   assert.ok(!source.includes('/'+name+'?v='),file+' must not hardcode a manual ?v= query on '+name);
   }
  }
 });
@@ -902,12 +901,12 @@ test('SMS and calls forward task-specific schemas through the independent API du
  } finally {f.close();}
 });
 
-test('residual bug release loads updated contracts, clock, calendar and asset bridge from every importer',()=>{
+test('contracts, clock, calendar and asset bridge imports stay version-query free across all importers',()=>{
  const names=['task-contracts.js','story-clock.js','calendar-core.js','calendar-view.js','calendar-story.js','assets-story.js'];
  for(const file of ['index.js',...readdirSync(new URL('../src/',import.meta.url)).filter(n=>n.endsWith('.js')).map(n=>'src/'+n)]) {
   const source=readFileSync(new URL('../'+file,import.meta.url),'utf8');
-  for(const name of names) for(const match of source.matchAll(new RegExp('/'+name.replaceAll('.','\\.')+'\\?v=([\\d.]+)','g'))) {
-   assert.equal(match[1],VERSION,file+' must refresh '+name);
+  for(const name of names) {
+   assert.equal(source.includes('/'+name+'?v='),false,file+' must not hardcode a manual ?v= query on '+name);
   }
  }
 });

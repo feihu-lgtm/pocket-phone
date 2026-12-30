@@ -1,21 +1,21 @@
-import {xStoryPrompt,xStoryChanges} from './x-story.js?v=1.2.103';
-import { narratedXSentDms } from './x-narrative-dm.js?v=1.2.46';
-import {businessPrompt,importBusiness} from './x-business.js?v=1.2.103';
-import {availableChannels,outreachPrompt,socialContact} from './outreach.js?v=1.2.103';
-import {wechatMomentsStoryPrompt} from './wechat-moments.js?v=1.2.103';
-import {normalizeSettings,MODULE_KEY,PROMPTS} from './config.js?v=1.2.104';
-import { recentContactActivity,recentPerConversation } from './proactive-pacing.js?v=1.2.103';
-import { COMMUNICATION_LANGUAGE_RULE } from './communication-language.js?v=1.2.88';
-import { smsReplyClassification } from './sms-context.js?v=1.2.103';
-import { COMM_PLATFORMS, commKey, commEntries, commCanNotify, commHasPhoneRead, commNotificationChange, commRecordExists, commRecordPatch, commShownChange } from './comm-context.js?v=1.2.103';
-import { exactStoryTime } from './story-clock.js?v=1.2.104';
-import { createNarrativePrompt } from './narrative-prompt.js?v=1.2.104';
-import { JOURNAL_KEY, messageSignatures, revisionsFor, reconcileJournal, replayJournal, appendChange, isMemoryHidden } from './journal.js?v=1.2.58';
-import { CHINESE_NAME_RULE, localizedPerson, sameNamedPerson } from './names.js?v=1.2';
-import { effectiveReply, narrativeReplyCount } from './contact-policy.js?v=1.2.58';
-import { isBlocked } from './contact-events.js?v=1.2';
-import { financialEvidenceMatches } from './assets-policy.js?v=1.2';
-import { sceneBackground } from './weather.js?v=1.2.104';
+import {xStoryPrompt,xStoryChanges} from './x-story.js';
+import { narratedXSentDms } from './x-narrative-dm.js';
+import {businessPrompt,importBusiness} from './x-business.js';
+import {availableChannels,outreachPrompt,socialContact} from './outreach.js';
+import {wechatMomentsStoryPrompt} from './wechat-moments.js';
+import {normalizeSettings,MODULE_KEY,PROMPTS} from './config.js';
+import { recentContactActivity,recentPerConversation } from './proactive-pacing.js';
+import { COMMUNICATION_LANGUAGE_RULE } from './communication-language.js';
+import { smsReplyClassification } from './sms-context.js';
+import { COMM_PLATFORMS, commKey, commEntries, commCanNotify, commHasPhoneRead, commNotificationChange, commRecordExists, commRecordPatch, commShownChange } from './comm-context.js';
+import { exactStoryTime } from './story-clock.js';
+import { createNarrativePrompt, bindStoryBridgeEvents, effectiveStoryChat } from './narrative-prompt.js';
+import { JOURNAL_KEY, messageSignatures, revisionsFor, reconcileJournal, replayJournal, appendChange, isMemoryHidden } from './journal.js';
+import { CHINESE_NAME_RULE, localizedPerson, sameNamedPerson } from './names.js';
+import { effectiveReply, narrativeReplyCount } from './contact-policy.js';
+import { isBlocked } from './contact-events.js';
+import { financialEvidenceMatches } from './assets-policy.js';
+import { sceneBackground } from './weather.js';
 export const STORY_PHONE_KEY='durian_phone_story_events';
 const norm=s=>String(s??'').normalize('NFKC').trim().toLowerCase();
 const set=(collection,key,value)=>({collection,key,value});
@@ -401,27 +401,22 @@ export function buildStoryPhonePrompt(state,context,settings,chat){
         (platforms.length?'\n正文首次描写已存在手机消息的未读通知、屏幕红点、提示音、震动，但 user 尚未阅读内容时，在正文末尾附 <!--durian-message-noticed:{"platform":"渠道 '+platformCodes+'","ids":["此次通知所涉及的已有准确消息ID"],"evidence":"正文确实写出的通知短句"}-->；一条标记可登记同一渠道的多条消息，不得编造ID。小手机只记录通知已经提过，不更改消息已读状态。只有本楼实际写出 user 阅读手机里已有消息后，才附 <!--durian-message-read:{"platform":"渠道代码 '+platformCodes+'","id":"通信历史资料中给出的准确记录ID"}-->，每条一条；仅提到通知、回忆或讨论已知内容不加该标记。已读消息不重复标记，不确定记录ID就省略，不要编造ID。':'')+(scene?'\n'+scene:'')+languageRule;
 }
 export function createStoryPhoneBridge({getContext,getSettings,onError=()=>{}}){
-    const first=getContext(),bus=first?.eventSource,types=first?.event_types??first?.eventTypes??{},hooks=[];
     let generation=0,disposed=false;
     const output=createNarrativePrompt({getContext,key:STORY_PHONE_KEY});
     const clear=()=>{generation++;output.clear();};
-    const listen=(name,fn)=>{if(types[name]&&bus?.on){bus.on(types[name],fn);hooks.push([types[name],fn]);}};
     async function prepare(type='normal',_options,dryRun){
         if(dryRun)return;clear();if(disposed||['quiet','impersonate'].includes(type))return;
         const c=getContext(),metadata=c?.chatMetadata;if(!metadata||!c.chat?.length||!c.setExtensionPrompt)return;
-        const chat=['swipe','regenerate','continue'].includes(type)&&!c.chat.at(-1)?.is_user?c.chat.slice(0,-1):c.chat;
+        const chat=effectiveStoryChat(c.chat,type,{includeContinue:true});
         const signatures=messageSignatures(chat),token=generation,appState=JSON.stringify(getSettings().apps);
-        const current=()=>!disposed&&token===generation&&JSON.stringify(getSettings().apps)===appState&&getContext().chatMetadata===metadata&&JSON.stringify(messageSignatures(getContext().chat||[]).slice(0,signatures.length))===JSON.stringify(signatures);
+        const current=()=>!disposed&&token===generation&&JSON.stringify(getSettings().apps)===appState&&getContext()?.chatMetadata===metadata&&JSON.stringify(messageSignatures(getContext()?.chat||[]).slice(0,signatures.length))===JSON.stringify(signatures);
         try{
             const revisions=await revisionsFor(signatures),legacy=chat.some(isMemoryHidden)?await revisionsFor(messageSignatures(chat,true)):null;
             const state=replayJournal(reconcileJournal(metadata[JOURNAL_KEY],revisions,legacy).journal);
             if(!current())return;const text=buildStoryPhonePrompt(state,c,getSettings(),chat);if(text)output.set(text,current);
         }catch(e){onError(e);}
     }
-    if(first?.setExtensionPrompt&&bus?.on){
-        if(types.GENERATION_AFTER_COMMANDS){listen('GENERATION_STARTED',(type,o,dry)=>{if(!dry)clear();});listen('GENERATION_AFTER_COMMANDS',prepare);}else listen('GENERATION_STARTED',prepare);
-        for(const n of ['GENERATION_ENDED','GENERATION_STOPPED','CHAT_CHANGED','CHAT_LOADED','MESSAGE_EDITED','MESSAGE_UPDATED','MESSAGE_DELETED','MESSAGE_SWIPED','GROUP_MEMBER_DRAFTED','GROUP_WRAPPER_FINISHED'])listen(n,clear);
-    }
-    return {prepare,destroy(){clear();disposed=true;output.destroy();for(const[n,fn]of hooks){if(typeof bus?.removeListener==='function')bus.removeListener(n,fn);else bus?.off?.(n,fn);}hooks.length=0;}};
+    const unbind=bindStoryBridgeEvents({context:getContext(),onPrepare:prepare,onClear:clear});
+    return {prepare,destroy(){clear();disposed=true;output.destroy();unbind();}};
 }
 

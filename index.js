@@ -1,31 +1,31 @@
-import { createPresetAssembly } from './src/preset-assembly.js?v=1.2.104';
-import { createCalendar } from './src/calendar.js?v=1.2.104';
-import { createCalendarBridge } from './src/calendar-story.js?v=1.2.104';
-import { createDaily } from './src/daily.js?v=1.2.104';
-import { createWeather } from './src/weather.js?v=1.2.104';
-import { createDailyBridge } from './src/daily-story.js?v=1.2.104';
-import { createAssets } from './src/assets.js?v=1.2.104';
-import { createAssetBridge } from './src/assets-story.js?v=1.2.104';
-import { createOpinionBridge } from './src/x-opinion.js?v=1.2.104';
-import { createAmazon } from './src/amazon.js?v=1.2.103';
-import { createFood } from './src/food.js?v=1.2.104';
-import { createPaymentRequest } from './src/payment-request.js?v=1.2';
-import { createDeliveryBridge } from './src/delivery.js?v=1.2.104';
-import { createGenerationReader, resolveHostModuleUrls } from './src/host-state.js?v=1.2.104';
-import { createDiagnostics } from './src/diagnostics.js?v=1.2.66';
-import { createX } from './src/x.js?v=1.2.103';
-import { createChatApp } from './src/chat-apps.js?v=1.2.103';
-import { latestMemory } from './src/external-memory.js?v=1.2.53';
-import { createApiClient, createKeyStore } from './src/api.js?v=1.2.103';
-import { captureHostRequest } from './src/api-context.js?v=1.2.104';
-import { MODULE_KEY, VERSION } from './src/config.js?v=1.2.104';
-import { mountPhone } from './src/ui.js?v=1.2.104';
-import { createPhoneMemory, hostGenerationState } from './src/memory.js?v=1.2.104';
-import { createPhoneService } from './src/phone.js?v=1.2.103';
-import { createContinuityBridge } from './src/continuity.js?v=1.2.103';
-import { normalizeSettings } from './src/config.js?v=1.2.104';
+import { createPresetAssembly } from './src/preset-assembly.js';
+import { createCalendar } from './src/calendar.js';
+import { createCalendarBridge } from './src/calendar-story.js';
+import { createDaily } from './src/daily.js';
+import { createWeather } from './src/weather.js';
+import { createDailyBridge } from './src/daily-story.js';
+import { createAssets } from './src/assets.js';
+import { createAssetBridge } from './src/assets-story.js';
+import { createOpinionBridge } from './src/x-opinion.js';
+import { createAmazon } from './src/amazon.js';
+import { createFood } from './src/food.js';
+import { createPaymentRequest } from './src/payment-request.js';
+import { createDeliveryBridge } from './src/delivery.js';
+import { createGenerationReader, resolveHostModuleUrls } from './src/host-state.js';
+import { createDiagnostics } from './src/diagnostics.js';
+import { createX } from './src/x.js';
+import { createChatApp } from './src/chat-apps.js';
+import { latestMemory } from './src/external-memory.js';
+import { createApiClient, createKeyStore } from './src/api.js';
+import { captureHostRequest } from './src/api-context.js';
+import { MODULE_KEY, VERSION } from './src/config.js';
+import { mountPhone } from './src/ui.js';
+import { createPhoneMemory, hostGenerationState } from './src/memory.js';
+import { createPhoneService } from './src/phone.js';
+import { createContinuityBridge } from './src/continuity.js';
+import { normalizeSettings } from './src/config.js';
 
-import { createStoryPhoneBridge } from './src/story-phone.js?v=1.2.104';
+import { createStoryPhoneBridge } from './src/story-phone.js';
 
 const keyStore = createKeyStore();
 const diagnostics = createDiagnostics({version:VERSION,getSecrets:()=>keyStore.secrets()});
@@ -88,16 +88,19 @@ async function start() {
         if (!context?.extensionSettings || typeof context.saveSettingsDebounced !== 'function') {
             throw new Error('当前酒馆未提供扩展设置接口，请更新酒馆后重试。');
         }
-        const [response, enamelResponse, foodResponse, wechatResponse, weatherStyleResponse, weatherFontsResponse, dailyStyleResponse, calendarStyleResponse] = await Promise.all([
-            fetch(new URL('./style.css?v=1.2.93', import.meta.url), { cache: 'no-cache' }),
-            fetch(new URL('./style-enamel.css?v=1.2.31', import.meta.url), { cache: 'no-cache' }),
-            fetch(new URL('./style-food.css?v=1.2.34', import.meta.url), { cache: 'no-cache' }),
-            fetch(new URL('./style-wechat.css?v=1.2.71', import.meta.url), { cache: 'no-cache' }),
-            fetch(new URL('./style-weather.css?v=1.2.71', import.meta.url), { cache: 'no-cache' }),
-            fetch(new URL('./assets/weather/fonts/weather-fonts.css', import.meta.url), { cache: 'no-cache' }),
-            fetch(new URL('./style-daily.css?v=1.2.45', import.meta.url), { cache: 'no-cache' }),
-            fetch(new URL('./style-calendar.css?v=1.2.61', import.meta.url), { cache: 'no-cache' }),
-        ]);
+        const styleFiles = [
+            './style.css',
+            './style-enamel.css',
+            './style-food.css',
+            './style-wechat.css',
+            './style-weather.css',
+            './assets/weather/fonts/weather-fonts.css',
+            './style-daily.css',
+            './style-calendar.css',
+        ];
+        const [response, enamelResponse, foodResponse, wechatResponse, weatherStyleResponse, weatherFontsResponse, dailyStyleResponse, calendarStyleResponse] = await Promise.all(
+            styleFiles.map(file => fetch(new URL(file + '?v=' + encodeURIComponent(VERSION), import.meta.url), { cache: 'no-cache' })),
+        );
         if (!response.ok || !enamelResponse.ok || !foodResponse.ok || !wechatResponse.ok ||
             !weatherStyleResponse.ok || !weatherFontsResponse.ok || !dailyStyleResponse.ok || !calendarStyleResponse.ok)
             throw new Error('无法读取榴莲手机样式或天气字体，请检查安装包是否完整。');

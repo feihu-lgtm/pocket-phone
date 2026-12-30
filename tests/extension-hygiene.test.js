@@ -33,10 +33,10 @@ test('manifest.json conforms to SillyTavern extension contract without deprecate
     assert.equal('optional' in manifest, false, 'deprecated empty Extras field optional should be omitted');
 });
 
-test('all internal ES module imports resolve to existing files and never split-brain across conflicting ?v= versions', () => {
+test('all internal ES module imports resolve to existing files and use zero manual ?v= query strings', () => {
     const files = ['index.js', ...readdirSync(join(root, 'src')).filter(n => n.endsWith('.js')).map(n => 'src/' + n)];
-    const rx = /(?:from|import)\s*\(?['"](\.[^'"?]+)(\?v=[\d.]+)?['"]/g;
-    const versionsByTarget = new Map();
+    const rx = /(?:from|import)\s*\(?['"](\.[^'"?#]+)(\?[^'"]*)?['"]/g;
+    const manualQueries = [];
     for (const file of files) {
         const source = readFileSync(join(root, file), 'utf8');
         const base = dirname(file);
@@ -46,12 +46,10 @@ test('all internal ES module imports resolve to existing files and never split-b
             const query = match[2] || '';
             const resolved = normalize(join(base, relPath));
             assert.ok(existsSync(join(root, resolved)), `${file} imports missing module ${relPath}`);
-            if (!versionsByTarget.has(resolved)) versionsByTarget.set(resolved, new Set());
-            versionsByTarget.get(resolved).add(query);
+            if (query) manualQueries.push(`${file}: ${relPath}${query}`);
         }
     }
-    const conflicts = [...versionsByTarget.entries()].filter(([, set]) => set.size > 1);
-    assert.deepEqual(conflicts, [], 'every internal module must share a single ?v= specifier across all importers');
+    assert.deepEqual(manualQueries, [], 'static ES imports must stay query-free to prevent split-brain module instances');
 });
 
 test('resolveHostModuleUrls handles single-user, multi-user nested, subpath reverse-proxy, and fixture roots', () => {

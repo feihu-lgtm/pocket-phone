@@ -1,8 +1,8 @@
-import { foodItems, foodShopName } from './food.js?v=1.2.104';
-import { formatMoney } from './currency.js?v=1.2';
-import { dayDate } from './story-clock.js?v=1.2.104';
-import { foodDeliveryStatus } from './delivery.js?v=1.2.104';
-import { icon } from './icons.js?v=1.2.57';
+import { foodItems, foodShopName } from './food.js';
+import { formatMoney } from './currency.js';
+import { dayDate } from './story-clock.js';
+import { foodDeliveryStatus } from './delivery.js';
+import { icon } from './icons.js';
 
 // Visual-only replacement for food-view.js. The original adapter methods, IDs,
 // event dispatch, checkout path and order delivery logic are preserved.

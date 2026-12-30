@@ -1,7 +1,7 @@
-import { formatPhoneDialogue } from './communication-language.js?v=1.2.88';
-import { displayStoryTime } from './story-clock.js?v=1.2.104';
-import { renderBlockButton, renderBlockedList } from './block-controls.js?v=1.2.57';
-import { icon } from './icons.js?v=1.2.57';
+import { formatPhoneDialogue } from './communication-language.js';
+import { displayStoryTime } from './story-clock.js';
+import { renderBlockButton, renderBlockedList } from './block-controls.js';
+import { icon } from './icons.js';
 const phoneEscape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const phoneBody=(value,own=false)=>phoneEscape(own?value:formatPhoneDialogue(value));
 const statuses = { dialing: '正在拨号', connected: '通话中', ended: '已结束', interrupted: '已中断', ringing: '来电中', answering: '正在接听', missed: '未接来电', declined: '对方拒接', no_answer: '无人接听' };

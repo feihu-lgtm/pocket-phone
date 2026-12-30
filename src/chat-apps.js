@@ -1,8 +1,8 @@
-import { TASK_SCHEMAS } from './task-contracts.js?v=1.2.104';
-import {localizedPerson,sameNamedPerson,nameAliases,CHINESE_NAME_RULE} from './names.js?v=1.2';
-import { createSnapchat, parseSnapObject } from './snapchat.js?v=1.2.103';
-import { establishedSources, establishedContactPrompt, validateEstablishedContacts } from './contacts.js?v=1.2.103';
-import { createWechatMoments } from './wechat-moments.js?v=1.2.103';
+import { TASK_SCHEMAS } from './task-contracts.js';
+import {localizedPerson,sameNamedPerson,nameAliases,CHINESE_NAME_RULE} from './names.js';
+import { createSnapchat, parseSnapObject } from './snapchat.js';
+import { establishedSources, establishedContactPrompt, validateEstablishedContacts } from './contacts.js';
+import { createWechatMoments } from './wechat-moments.js';
 
 export const CHAT_APPS = {whatsapp:'WhatsApp',wechat:'微信'};
 export const chatItems = (state,app,type) => Object.values(state[app]||{}).filter(i=>i.type===type);

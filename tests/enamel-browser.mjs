@@ -26,7 +26,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(resolveReady => server.listen(0, '127.0.0.1', resolveReady));
 const origin = 'http://127.0.0.1:' + server.address().port;
-const browser = await chromium.launch({headless:true,args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage']});
+const browser = await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage']});
 const errors = [];
 try {
   const context = await browser.newContext({ viewport:{width:390,height:844},isMobile:true,hasTouch:true });

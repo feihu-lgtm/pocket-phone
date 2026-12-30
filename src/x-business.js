@@ -1,11 +1,11 @@
-import {xUserReplyContext} from './x-comments.js?v=1.2.66';
-import {brandImpact} from './x-influence.js?v=1.2.103';
+import {xUserReplyContext} from './x-comments.js';
+import {brandImpact} from './x-influence.js';
 // Projects and counters live in the rollback journal. Only the private draw
 // survives removal of its source floor, so a replay of the same plan cannot reroll it.
-import {socialContact} from './outreach.js?v=1.2.103';
-import {effectiveReply} from './contact-policy.js?v=1.2.58';
-import {appendChange,replayJournal} from './journal.js?v=1.2.58';
-import {dateDay,dayDate,readStoryClock,exactStoryTime,storyTime} from './story-clock.js?v=1.2.104';
+import {socialContact} from './outreach.js';
+import {effectiveReply} from './contact-policy.js';
+import {appendChange,replayJournal} from './journal.js';
+import {dateDay,dayDate,readStoryClock,exactStoryTime,storyTime} from './story-clock.js';
 
 const write=(key,value)=>({collection:'business',key,value});
 const projects=state=>Object.values(state.business||{}).filter(p=>p.id);

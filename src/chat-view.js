@@ -1,9 +1,9 @@
-import { formatPhoneDialogue } from './communication-language.js?v=1.2.88';
-import { walletCurrency, majorAmount, unitScale } from './currency.js?v=1.2';
-import { CHAT_APPS, chatItems } from './chat-apps.js?v=1.2.103';
-import { displayCommunicationTime } from './communication-time.js?v=1.2.103';
-import { icon } from './icons.js?v=1.2.57';
-import { wxMoments,wxFriends,canViewWxMoment,momentImages } from './wechat-moments.js?v=1.2.103';
+import { formatPhoneDialogue } from './communication-language.js';
+import { walletCurrency, majorAmount, unitScale } from './currency.js';
+import { CHAT_APPS, chatItems } from './chat-apps.js';
+import { displayCommunicationTime } from './communication-time.js';
+import { icon } from './icons.js';
+import { wxMoments,wxFriends,canViewWxMoment,momentImages } from './wechat-moments.js';
 
 const chatEsc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const chatBody=(value,own=false)=>chatEsc(own?value:formatPhoneDialogue(value));

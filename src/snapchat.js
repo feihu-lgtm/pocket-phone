@@ -1,12 +1,12 @@
-import { TASK_SCHEMAS, modelProtocolError } from './task-contracts.js?v=1.2.104';
-import { exactStoryTime } from './story-clock.js?v=1.2.104';
-import { walletCurrency, majorAmount, validCurrency } from './currency.js?v=1.2';
-import { publicationScenePrompt } from './social-context.js?v=1.2';
-import { parseAppObject } from './model-json.js?v=1.2.79';
-import { requireCash, moneyMinor } from './assets-core.js?v=1.2.103';
-import { readStoryClock } from './story-clock.js?v=1.2.104';
-import { localizedPerson, sameNamedPerson } from './names.js?v=1.2';
-import { smsCategory, commReplyClassification } from './comm-context.js?v=1.2.103';
+import { TASK_SCHEMAS, modelProtocolError } from './task-contracts.js';
+import { exactStoryTime } from './story-clock.js';
+import { walletCurrency, majorAmount, validCurrency } from './currency.js';
+import { publicationScenePrompt } from './social-context.js';
+import { parseAppObject } from './model-json.js';
+import { requireCash, moneyMinor } from './assets-core.js';
+import { readStoryClock } from './story-clock.js';
+import { localizedPerson, sameNamedPerson } from './names.js';
+import { smsCategory, commReplyClassification } from './comm-context.js';
 // Fictional Snapchat: all media/calls are text roleplay; no real social API,
 // microphone, camera, geolocation, payment or media hosting is used.
 export const snapItems = (state, type) => Object.values(state.snapchat || {}).filter(item => item.type === type);

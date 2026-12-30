@@ -1,5 +1,5 @@
 // Only the city entered by user long-press may be researched; no automatic geolocation.
-import { establishedSources } from './contacts.js?v=1.2.103';
+import { establishedSources } from './contacts.js';
 
 export const WEATHER_RESEARCH_TYPES = Object.freeze([
     'sunny','partly','overcast','fog','drizzle','rain','heavy','storm',

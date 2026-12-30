@@ -1,6 +1,6 @@
-import { dateDay, dayDate } from './story-clock.js?v=1.2.104';
-import { communicationTime, withinCommunicationWeek } from './communication-time.js?v=1.2.103';
-import { xComments, xUserReplyChain } from './x-comments.js?v=1.2.66';
+import { dateDay, dayDate } from './story-clock.js';
+import { communicationTime, withinCommunicationWeek } from './communication-time.js';
+import { xComments, xUserReplyChain } from './x-comments.js';
 
 // All dates here are narrative dates. createdAt is only a stable tie breaker,
 // never evidence that an in-world event is within the seven-day window.

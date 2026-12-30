@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const { chromium } = createRequire(import.meta.url)('playwright');
+const { chromium } = createRequire(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES ? process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES + '/' : import.meta.url)('playwright');
 const output = resolve(root, '..', 'qa-results');
 await mkdir(output, { recursive: true });
 
@@ -67,7 +67,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(resolveReady => server.listen(0, '127.0.0.1', resolveReady));
 const origin = 'http://127.0.0.1:' + server.address().port;
-const browser = await chromium.launch({headless:true,args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage']});
+const browser = await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage']});
 const errors = [];
 const externalRequests = [];
 try {

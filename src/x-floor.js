@@ -1,5 +1,5 @@
-import {effectiveReply} from './contact-policy.js?v=1.2.58';
-import {xAudience} from './x-audience.js?v=1.2';
+import {effectiveReply} from './contact-policy.js';
+import {xAudience} from './x-audience.js';
 
 // Message indices are zero-based in storage; displayed floor numbers are index + 1.
 export const X_FLOOR_LEDGER='follower-floor-ledger';

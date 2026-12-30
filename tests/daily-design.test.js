@@ -85,7 +85,7 @@ test('日报排版按纸张容器宽度响应，窄屏单栏、宽屏平衡双�
     assert.ok(css.includes('column-span:all'));
     assert.ok(css.includes('.pp-daily-brief-section{grid-template-columns:minmax(0,1fr)'));
     assert.ok(css.includes('.pp-daily-brief{display:block'));
-    assert.ok(index.includes('style-daily.css?v=1.2.45'));
+    assert.ok(index.includes('style-daily.css'));
     assert.match(preview,/style-daily\.css/);
-    assert.match(ui,/daily-view\.js\?v=\d+\.\d+(?:\.\d+)?/);
+    assert.match(ui,/daily-view\.js['"]/);
 });

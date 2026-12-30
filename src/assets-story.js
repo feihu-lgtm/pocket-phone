@@ -1,12 +1,12 @@
-import { walletCurrency, majorAmount, formatMoney } from './currency.js?v=1.2';
-import { ASSET_ITEM_RULES, ASSET_CATEGORY_RULES } from './assets-policy.js?v=1.2';
-import { expiryChanges } from './assets-rights.js?v=1.2.103';
-import { JOURNAL_KEY, messageSignatures, revisionsFor, reconcileJournal, replayJournal, appendChange, isMemoryHidden } from './journal.js?v=1.2.58';
-import { storyAnnotations } from './story-phone.js?v=1.2.104';
-import { readStoryClock } from './story-clock.js?v=1.2.104';
-import { assetRows, assetSet, assetText, cashBalance, reservedCash, debtEpisode, moneyMinor } from './assets-core.js?v=1.2.103';
-import { validateFinancialEvent, applyFinancialEvent, financialEventKey } from './assets-events.js?v=1.2.103';
-import { createNarrativePrompt } from './narrative-prompt.js?v=1.2.104';
+import { walletCurrency, majorAmount, formatMoney } from './currency.js';
+import { ASSET_ITEM_RULES, ASSET_CATEGORY_RULES } from './assets-policy.js';
+import { expiryChanges } from './assets-rights.js';
+import { JOURNAL_KEY, messageSignatures, revisionsFor, reconcileJournal, replayJournal, appendChange, isMemoryHidden } from './journal.js';
+import { storyAnnotations } from './story-phone.js';
+import { readStoryClock } from './story-clock.js';
+import { assetRows, assetSet, assetText, cashBalance, reservedCash, debtEpisode, moneyMinor } from './assets-core.js';
+import { validateFinancialEvent, applyFinancialEvent, financialEventKey } from './assets-events.js';
+import { createNarrativePrompt, bindStoryBridgeEvents, effectiveStoryChat } from './narrative-prompt.js';
 
 export const ASSETS_KEY = 'durian_phone_finances';
 export const ASSET_RIGHTS_STORY_RULES = '经济权益不按职业或行业推断；有新作品、项目、合作或授权时，只检查本次已发生的财务变化。参与、署名、创作、制作、发行或成功不等于拥有版权/分成，须依据明确剧情、合同、人设及既有账本确认归属。'
@@ -95,29 +95,23 @@ export function buildAssetPrompt(state, settings) {
 }
 
 export function createAssetBridge({ getContext, getSettings, onError = () => {} }) {
-    const first = getContext(), bus = first?.eventSource, types = first?.event_types ?? first?.eventTypes ?? {}, hooks = [];
     let generation = 0, disposed = false;
-    const output = createNarrativePrompt({getContext, key: ASSETS_KEY});
+    const output = createNarrativePrompt({ getContext, key: ASSETS_KEY });
     const clear = () => { generation++; output.clear(); };
-    const listen = (name, fn) => { if (types[name] && bus?.on) { bus.on(types[name], fn); hooks.push([types[name], fn]); } };
     async function prepare(type = 'normal', options, dryRun) {
         if (dryRun) return;
         clear(); if (disposed || ['quiet', 'impersonate'].includes(type) || !getSettings().apps.assets) return;
         const c = getContext(), metadata = c?.chatMetadata;
         if (!metadata || !c.chat?.length || !c.setExtensionPrompt) return;
-        const chat = ['swipe', 'regenerate'].includes(type) && !c.chat.at(-1)?.is_user ? c.chat.slice(0, -1) : c.chat;
+        const chat = effectiveStoryChat(c.chat, type);
         const signatures = messageSignatures(chat), token = generation, appState = JSON.stringify(getSettings().apps);
-        const current = () => !disposed && generation === token && getSettings().apps.assets && JSON.stringify(getSettings().apps) === appState && getContext().chatMetadata === metadata && JSON.stringify(messageSignatures(getContext().chat || []).slice(0, signatures.length)) === JSON.stringify(signatures);
+        const current = () => !disposed && generation === token && getSettings().apps.assets && JSON.stringify(getSettings().apps) === appState && getContext()?.chatMetadata === metadata && JSON.stringify(messageSignatures(getContext()?.chat || []).slice(0, signatures.length)) === JSON.stringify(signatures);
         try {
             const revisions = await revisionsFor(signatures), legacy = chat.some(isMemoryHidden) ? await revisionsFor(messageSignatures(chat, true)) : null;
             const state = replayJournal(reconcileJournal(metadata[JOURNAL_KEY], revisions, legacy).journal);
             if (current()) output.set(buildAssetPrompt(state, getSettings()), current);
         } catch (e) { onError(e); }
     }
-    if (first?.setExtensionPrompt && bus?.on) {
-        if (types.GENERATION_AFTER_COMMANDS) { listen('GENERATION_STARTED', (t, o, dry) => { if (!dry) clear(); }); listen('GENERATION_AFTER_COMMANDS', prepare); }
-        else listen('GENERATION_STARTED', prepare);
-        for (const n of ['GENERATION_ENDED', 'GENERATION_STOPPED', 'CHAT_CHANGED', 'CHAT_LOADED', 'MESSAGE_EDITED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'MESSAGE_SWIPED', 'GROUP_MEMBER_DRAFTED', 'GROUP_WRAPPER_FINISHED']) listen(n, clear);
-    }
-    return { prepare, destroy() { clear(); disposed = true; output.destroy(); for (const [n, fn] of hooks) { if (typeof bus?.removeListener === 'function') bus.removeListener(n, fn); else bus?.off?.(n, fn); } hooks.length = 0; } };
+    const unbind = bindStoryBridgeEvents({ context: getContext(), onPrepare: prepare, onClear: clear });
+    return { prepare, destroy() { clear(); disposed = true; output.destroy(); unbind(); } };
 }

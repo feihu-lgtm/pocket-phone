@@ -1,7 +1,7 @@
 // A weather location is set only by user long-press; refresh researches that exact place.
-import { readStoryClock, dayDate } from './story-clock.js?v=1.2.104';
-import { establishedSources } from './contacts.js?v=1.2.103';
-import { weatherResearchPrompt, validateWeatherResearch, sameWeatherCity, weatherResearchSchema, WEATHER_OUTPUT_CONTRACT } from './weather-model.js?v=1.2.104';
+import { readStoryClock, dayDate } from './story-clock.js';
+import { establishedSources } from './contacts.js';
+import { weatherResearchPrompt, validateWeatherResearch, sameWeatherCity, weatherResearchSchema, WEATHER_OUTPUT_CONTRACT } from './weather-model.js';
 
 const norm = value => String(value ?? '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 export const normCity = city => norm(city);

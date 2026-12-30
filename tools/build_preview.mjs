@@ -1,5 +1,5 @@
-// Node port of tools/build_preview.py (byte-faithful): this host has no
-// Python runtime. Run via `npm run build:preview`.
+// Build a dependency-free offline HTML preview from extension UI source.
+// Run via `npm run build:preview`.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

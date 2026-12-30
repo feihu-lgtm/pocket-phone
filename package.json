@@ -4,8 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "check": "node tools/check_extension.mjs",
     "test": "node --test tests/*.test.js",
-    "build:preview": "node tools/build_preview.mjs"
+    "build:preview": "node tools/build_preview.mjs",
+    "verify": "npm run check && npm test && npm run build:preview",
+    "version:bump": "node tools/bump_version.mjs"
   }
 }
 

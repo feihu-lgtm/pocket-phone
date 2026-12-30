@@ -1,6 +1,6 @@
-import { exactStoryTime } from './story-clock.js?v=1.2.104';
-import { smsForAI } from './sms-context.js?v=1.2.103';
-import { commExpired, commMeta } from './comm-context.js?v=1.2.103';
+import { exactStoryTime } from './story-clock.js';
+import { smsForAI } from './sms-context.js';
+import { commExpired, commMeta } from './comm-context.js';
 
 // Input is oldest-first. Apply the same per-thread cap to communication
 // facts and to the lighter timing metadata sent to the narrative model.

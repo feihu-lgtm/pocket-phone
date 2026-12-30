@@ -1,4 +1,4 @@
-import { sameNamedPerson } from './names.js?v=1.2';
+import { sameNamedPerson } from './names.js';
 
 // A missing model annotation must not silently erase an explicitly sent X DM.
 // Recovery is intentionally narrow: completed assistant prose, a named X thread,

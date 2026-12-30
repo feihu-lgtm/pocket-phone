@@ -1,7 +1,7 @@
-import { readStoryClock, dayDate } from './story-clock.js?v=1.2.104';
-import { JOURNAL_KEY, messageSignatures, revisionsFor, reconcileJournal, replayJournal, isMemoryHidden } from './journal.js?v=1.2.58';
-import { createNarrativePrompt } from './narrative-prompt.js?v=1.2.104';
-import { PROMPTS } from './config.js?v=1.2.104';
+import { readStoryClock, dayDate } from './story-clock.js';
+import { JOURNAL_KEY, messageSignatures, revisionsFor, reconcileJournal, replayJournal, isMemoryHidden } from './journal.js';
+import { createNarrativePrompt, bindStoryBridgeEvents, effectiveStoryChat } from './narrative-prompt.js';
+import { PROMPTS } from './config.js';
 export const DELIVERY_KEY='durian_phone_delivery';
 const deliverySafe=value=>JSON.stringify(value).replace(/\{\{/g,'\\u007b\\u007b');
 const hourText=h=>Number.isFinite(h)?String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round(h%1*60)).padStart(2,'0'):null;
@@ -66,7 +66,7 @@ export function dueOrders(state,chat){return Object.values(state.orders||{}).fil
 export const unreceivedAmazonOrders=(state,chat)=>Object.values(state.orders||{}).filter(o=>o.type==='order'&&!deliveryReceipt(o,chat)?.received);
 export const dueFoodOrders=(state,chat)=>Object.values(state.orders||{}).filter(o=>o.type==='foodOrder'&&!foodReceipt(o,chat));
 export function createDeliveryBridge({getContext,getSettings,onError=()=>{}}){
-    const initial=getContext(),bus=initial?.eventSource,types=initial?.event_types??initial?.eventTypes??{},subscriptions=[];
+    const initial=getContext(),bus=initial?.eventSource;
     let generation=0,disposed=false;
     const output=createNarrativePrompt({getContext,key:DELIVERY_KEY});
     const supported=typeof initial?.setExtensionPrompt==='function'&&typeof bus?.on==='function';
@@ -75,15 +75,14 @@ export function createDeliveryBridge({getContext,getSettings,onError=()=>{}}){
     // Keep user-edited text verbatim; only omit the redundant default preface.
     const customInstruction=key=>getSettings().prompts[key]===PROMPTS[key].text?'':getSettings().prompts[key]+'\n';
     function clear(){generation++;output.clear();}
-    function listen(name,fn){if(types[name]&&bus?.on){bus.on(types[name],fn);subscriptions.push([types[name],fn]);}}
     async function prepare(type='normal',_options,dryRun){
         if(dryRun)return;
         clear();if(!supported||disposed||['quiet','impersonate'].includes(type)||!appEnabled())return;
         const token=generation,context=getContext(),metadata=context?.chatMetadata,appState=JSON.stringify(getSettings().apps);
         if(!metadata?.[JOURNAL_KEY]||!context.chat?.length)return;
-        const chat=['swipe','regenerate'].includes(type)&&context.chat.at(-1)?.is_user===false?context.chat.slice(0,-1):context.chat;
+        const chat=effectiveStoryChat(context.chat,type);
         const signatures=messageSignatures(chat);
-        const current=()=>!disposed&&token===generation&&appEnabled()&&JSON.stringify(getSettings().apps)===appState&&getContext().chatMetadata===metadata&&JSON.stringify(messageSignatures(getContext().chat||[]).slice(0,signatures.length))===JSON.stringify(signatures);
+        const current=()=>!disposed&&token===generation&&appEnabled()&&JSON.stringify(getSettings().apps)===appState&&getContext()?.chatMetadata===metadata&&JSON.stringify(messageSignatures(getContext()?.chat||[]).slice(0,signatures.length))===JSON.stringify(signatures);
         try{
             const revisions=await revisionsFor(signatures),legacy=chat.some(isMemoryHidden)?await revisionsFor(messageSignatures(chat,true)):null;
             const state=replayJournal(reconcileJournal(metadata[JOURNAL_KEY],revisions,legacy).journal);
@@ -122,9 +121,7 @@ export function createDeliveryBridge({getContext,getSettings,onError=()=>{}}){
             if(current())output.set(parts.join('\n'),current);
         }catch(error){if(token===generation)clear();onError(error);}
     }
-    if(supported){
-        clear();if(types.GENERATION_AFTER_COMMANDS){listen('GENERATION_STARTED',(_t,_o,dry)=>{if(!dry)clear();});listen('GENERATION_AFTER_COMMANDS',prepare);}else listen('GENERATION_STARTED',prepare);
-        for(const n of ['GENERATION_ENDED','GENERATION_STOPPED','CHAT_CHANGED','CHAT_LOADED','MESSAGE_EDITED','MESSAGE_UPDATED','MESSAGE_DELETED','MESSAGE_SWIPED','GROUP_MEMBER_DRAFTED','GROUP_WRAPPER_FINISHED'])listen(n,clear);
-    }
-    return {supported,prepare,destroy(){clear();disposed=true;output.destroy();for(const[n,fn]of subscriptions){if(typeof bus?.removeListener==='function')bus.removeListener(n,fn);else bus?.off?.(n,fn);}subscriptions.length=0;}};
+    if(supported)clear();
+    const unbind=bindStoryBridgeEvents({context:initial,onPrepare:prepare,onClear:clear});
+    return {supported,prepare,destroy(){clear();disposed=true;output.destroy();unbind();}};
 }
